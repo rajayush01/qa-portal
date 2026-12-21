@@ -57,7 +57,7 @@ export interface DashboardStats {
   today: number;
 }
 
-export type TaxonomyKind = 'category' | 'department' | 'scope' | 'location';
+export type TaxonomyKind = 'category' | 'department' | 'scope';
 
 export interface TaxonomyEntry {
   _id: string;

@@ -79,7 +79,7 @@ const run = async () => {
     );
   }
 
-  // Scopes and locations (seeded once, then admin-managed).
+  // Scopes (seeded once, then admin-managed).
   await syncTaxonomy();
 
   console.log('--------------------------------------------------');

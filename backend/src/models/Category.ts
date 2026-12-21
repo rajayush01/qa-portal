@@ -4,11 +4,12 @@ import { Schema, model, Document, Types } from 'mongoose';
  * Every admin-managed dropdown shares this one collection, so the admin
  * console and the user form are always reading the same source of truth.
  *
- *  - category / department / location: questions store the entry's `name`.
+ *  - category / department: questions store the entry's `name`.
+ *  (Location is deliberately NOT here: users type it freely.)
  *  - scope: questions store the entry's stable `slug`; `name` is the label.
  *    (The slug never changes on rename, so old questions keep resolving.)
  */
-export const TAXONOMY_KINDS = ['category', 'department', 'scope', 'location'] as const;
+export const TAXONOMY_KINDS = ['category', 'department', 'scope'] as const;
 export type TaxonomyKind = (typeof TAXONOMY_KINDS)[number];
 
 export interface ICategory extends Document {

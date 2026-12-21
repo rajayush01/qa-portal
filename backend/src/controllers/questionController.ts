@@ -4,7 +4,7 @@ import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { requireString, parseBoolean } from '../utils/validate';
 import { generateQuestionId } from '../services/questionIdService';
-import { findActiveEntry } from '../services/taxonomyService';
+import { canonicalLocation, findActiveEntry } from '../services/taxonomyService';
 import { emitNewQuestion } from '../sockets/index';
 import path from 'path';
 
@@ -23,8 +23,8 @@ export const createQuestion = asyncHandler(async (req: Request, res: Response) =
   const scopeEntry = await findActiveEntry('scope', requireString(req.body?.scope, 'Scope'));
   if (!scopeEntry || !scopeEntry.slug) throw ApiError.badRequest('Scope must be from the list.');
 
-  const locationEntry = await findActiveEntry('location', requireString(req.body?.location, 'Location'));
-  if (!locationEntry) throw ApiError.badRequest('That location is no longer available. Please refresh and choose again.');
+  // Location is typed by the user; just normalise spacing/case variants.
+  const location = await canonicalLocation(requireString(req.body?.location, 'Location', { maxLength: 100 }));
 
   // Category is optional, but when given it must exist.
   const rawCategory = typeof req.body?.category === 'string' ? req.body.category.trim() : '';
@@ -37,7 +37,6 @@ export const createQuestion = asyncHandler(async (req: Request, res: Response) =
 
   const department = departmentEntry.name;
   const scope = scopeEntry.slug;
-  const location = locationEntry.name;
 
   let name: string | undefined;
   if (!isAnonymous) {

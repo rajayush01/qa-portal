@@ -27,14 +27,13 @@ export const listTaxonomy = asyncHandler(async (_req: Request, res: Response) =>
     categories: byKind('category'),
     departments: byKind('department'),
     scopes: byKind('scope'),
-    locations: byKind('location'),
   });
 });
 
 export const createTaxonomyEntry = asyncHandler(async (req: Request, res: Response) => {
   const name = requireString(req.body?.name, 'Name', { maxLength: 60 });
   const kind = parseKind(req.body?.kind);
-  if (!kind) throw ApiError.badRequest('kind must be one of: category, department, scope, location.');
+  if (!kind) throw ApiError.badRequest('kind must be one of: category, department, scope.');
 
   if (await findDuplicate(kind, name)) throw ApiError.conflict(`"${name}" already exists.`);
 

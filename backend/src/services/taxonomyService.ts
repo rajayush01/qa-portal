@@ -17,8 +17,6 @@ export const DEFAULT_SCOPES: { slug: string; name: string }[] = [
   { slug: FALLBACK_SCOPE, name: 'Other' },
 ];
 
-export const DEFAULT_LOCATIONS = ['HQ', 'Mumbai', 'Bengaluru', 'Remote'];
-
 export const slugify = (name: string): string =>
   name
     .toLowerCase()
@@ -57,7 +55,7 @@ export const findActiveEntry = async (kind: TaxonomyKind, value: string) =>
 
 /**
  * Rename propagation: questions (and user profiles) store the *name* of a
- * category / department / location, so a rename must follow through or the
+ * category / department, so a rename must follow through or the
  * old rows would silently drift out of sync with the dropdowns. Scopes are
  * stored by slug, which never changes, so they need nothing.
  */
@@ -73,12 +71,6 @@ export const cascadeRename = async (kind: TaxonomyKind, from: string, to: string
         User.updateMany({ department: from }, { $set: { department: to } }),
       ]);
       break;
-    case 'location':
-      await Promise.all([
-        Question.updateMany({ location: from }, { $set: { location: to } }),
-        User.updateMany({ location: from }, { $set: { location: to } }),
-      ]);
-      break;
     default:
       break;
   }
@@ -90,11 +82,7 @@ export const cascadeRename = async (kind: TaxonomyKind, from: string, to: string
  * an entry an admin removed:
  *
  *  1. Scopes: seeded once (when none exist); the fallback scope is always kept.
- *  2. Locations: used to be free text. When no location list exists yet it is
- *     built from the values already in questions/users — merging spelling
- *     variants like "mumbai", "Mumbai " — and those rows are rewritten to the
- *     canonical spelling. With no data at all, sensible defaults are used.
- *  3. Order: lists whose entries all have order 0 get a stable alphabetical order.
+ *  2. Order: lists whose entries all have order 0 get a stable alphabetical order.
  */
 export const syncTaxonomy = async (): Promise<void> => {
   // 1. Scopes
@@ -120,53 +108,8 @@ export const syncTaxonomy = async (): Promise<void> => {
     await Category.updateOne({ kind: 'scope', slug: FALLBACK_SCOPE, isActive: false }, { $set: { isActive: true } });
   }
 
-  // 2. Locations
-  const locationCount = await Category.countDocuments({ kind: 'location' });
-  if (locationCount === 0) {
-    const [fromQuestions, fromUsers] = await Promise.all([
-      Question.aggregate<{ _id: string; n: number }>([
-        { $match: { location: { $type: 'string', $ne: '' } } },
-        { $group: { _id: '$location', n: { $sum: 1 } } },
-      ]),
-      User.aggregate<{ _id: string; n: number }>([
-        { $match: { location: { $type: 'string', $ne: '' } } },
-        { $group: { _id: '$location', n: { $sum: 1 } } },
-      ]),
-    ]);
-
-    // key (case/space-insensitive) -> { variants with counts }
-    const groups = new Map<string, Map<string, number>>();
-    for (const row of [...fromQuestions, ...fromUsers]) {
-      const clean = collapse(row._id);
-      if (!clean) continue;
-      const key = clean.toLowerCase();
-      const variants = groups.get(key) ?? new Map<string, number>();
-      variants.set(clean, (variants.get(clean) ?? 0) + row.n);
-      groups.set(key, variants);
-    }
-
-    const canonicals: { name: string; total: number }[] = [];
-    for (const variants of groups.values()) {
-      const sorted = [...variants.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-      canonicals.push({ name: sorted[0][0].slice(0, 60), total: sorted.reduce((n, [, c]) => n + c, 0) });
-    }
-    canonicals.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-
-    const names = canonicals.length ? canonicals.map((c) => c.name) : DEFAULT_LOCATIONS;
-    await Category.insertMany(names.map((name, i) => ({ kind: 'location', name, isActive: true, order: i + 1 })));
-
-    // Rewrite spelling variants to the canonical value.
-    for (const c of canonicals) {
-      const pattern = new RegExp(`^\\s*${escapeRegex(c.name).replace(/\s+/g, '\\s+')}\\s*$`, 'i');
-      await Promise.all([
-        Question.updateMany({ location: pattern, $expr: { $ne: ['$location', c.name] } }, { $set: { location: c.name } }),
-        User.updateMany({ location: pattern, $expr: { $ne: ['$location', c.name] } }, { $set: { location: c.name } }),
-      ]);
-    }
-  }
-
-  // 3. Order
-  for (const kind of ['category', 'department', 'scope', 'location'] as const) {
+  // 2. Order
+  for (const kind of ['category', 'department', 'scope'] as const) {
     const entries = await Category.find({ kind }).sort({ name: 1 }).select('order');
     if (entries.length > 1 && entries.every((e) => !e.order)) {
       await Category.bulkWrite(
@@ -174,4 +117,19 @@ export const syncTaxonomy = async (): Promise<void> => {
       );
     }
   }
+};
+
+/** Trim and collapse whitespace in a typed location. */
+export const cleanLocation = (raw: string): string => collapse(raw);
+
+/**
+ * Locations are free text, so "mumbai" / "Mumbai " / "MUMBAI" would otherwise
+ * be three different values. A new location reuses the spelling already on
+ * existing questions if one matches ignoring case and spacing.
+ */
+export const canonicalLocation = async (typed: string): Promise<string> => {
+  const clean = cleanLocation(typed);
+  const pattern = new RegExp(`^\\s*${escapeRegex(clean).replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+  const existing = await Question.findOne({ location: pattern }).sort({ createdAt: 1 }).select('location').lean();
+  return existing ? cleanLocation(existing.location) : clean;
 };

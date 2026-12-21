@@ -25,7 +25,6 @@ export const taxonomyApi = {
       categories: TaxonomyEntry[];
       departments: TaxonomyEntry[];
       scopes: TaxonomyEntry[];
-      locations: TaxonomyEntry[];
     }>('/categories'),
   create: (name: string, kind: TaxonomyKind) => api.post('/categories', { name, kind }),
   update: (id: string, patch: Partial<{ name: string; isActive: boolean }>) =>

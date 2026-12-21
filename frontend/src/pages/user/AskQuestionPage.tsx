@@ -24,7 +24,7 @@ export const AskQuestionPage = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   // The same admin-managed lists the admin console edits; kept live by the context.
-  const { departments, categories, locations, scopeOptions, loading: taxonomyLoading } = useTaxonomy();
+  const { departments, categories, scopeOptions, loading: taxonomyLoading } = useTaxonomy();
 
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [name, setName] = useState('');
@@ -40,20 +40,16 @@ export const AskQuestionPage = () => {
   const [successId, setSuccessId] = useState<string | null>(null);
 
   // Whenever an admin edits the lists, keep every selection valid: a value that
-  // was removed or renamed is replaced (department/location default to the
-  // user's profile when it is still an option) or cleared (scope/category).
+  // was removed or renamed is replaced (department defaults to the user's
+  // profile when it is still an option) or cleared (scope/category).
   useEffect(() => {
     setDepartment((cur) => {
       if (departments.some((d) => d.name === cur)) return cur;
       return departments.find((d) => d.name === user?.department)?.name ?? departments[0]?.name ?? '';
     });
-    setLocation((cur) => {
-      if (locations.some((l) => l.name === cur)) return cur;
-      return locations.find((l) => l.name === user?.location)?.name ?? '';
-    });
     setCategory((cur) => (!cur || categories.some((c) => c.name === cur) ? cur : ''));
     setScope((cur) => (!cur || scopeOptions.some((o) => o.value === cur) ? cur : ''));
-  }, [departments, categories, locations, scopeOptions, user]);
+  }, [departments, categories, scopeOptions, user]);
 
   const handleFilesSelected = (fileList: FileList | null) => {
     if (!fileList) return;
@@ -88,7 +84,7 @@ export const AskQuestionPage = () => {
     if (!isAnonymous && !name.trim()) next.name = 'Name is required unless submitting anonymously.';
     if (!department) next.department = 'Select a department.';
     if (!scope) next.scope = 'Please select a scope.';
-    if (!location) next.location = 'Select a location.';
+    if (!location.trim()) next.location = 'Location is required.';
     if (!questionText.trim()) next.questionText = 'Enter your question.';
     else if (questionText.length > MAX_CHARS) next.questionText = `Question must be ${MAX_CHARS} characters or fewer.`;
     setErrors(next);
@@ -106,7 +102,7 @@ export const AskQuestionPage = () => {
       if (!isAnonymous) formData.append('name', name.trim());
       formData.append('department', department);
       formData.append('scope', scope);
-      formData.append('location', location);
+      formData.append('location', location.trim());
       formData.append('category', category);
       formData.append('questionText', questionText.trim());
       files.forEach((f) => formData.append('attachments', f));
@@ -250,20 +246,15 @@ export const AskQuestionPage = () => {
           error={errors.scope}
         />
 
-        <Select
+        <Input
           label="Location"
           required
+          maxLength={100}
+          placeholder="e.g. Mumbai, Bengaluru, Remote"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
           error={errors.location}
-        >
-          <option value="">Select a location</option>
-          {locations.map((l) => (
-            <option key={l._id} value={l.name}>
-              {l.name}
-            </option>
-          ))}
-        </Select>
+        />
 
         <div>
           <Textarea

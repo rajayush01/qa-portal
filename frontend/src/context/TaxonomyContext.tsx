@@ -10,7 +10,6 @@ interface TaxonomyValue {
   categories: TaxonomyEntry[];
   departments: TaxonomyEntry[];
   scopes: TaxonomyEntry[];
-  locations: TaxonomyEntry[];
   /** Active scopes as { value: slug, label }, in admin order. */
   scopeOptions: ScopeOption[];
   scopeLabel: (slug?: string) => string;
@@ -24,7 +23,6 @@ const TaxonomyContext = createContext<TaxonomyValue>({
   categories: [],
   departments: [],
   scopes: [],
-  locations: [],
   scopeOptions: [],
   scopeLabel: (s) => (s ? prettifySlug(s) : 'Other'),
   loading: true,
@@ -40,11 +38,10 @@ const TaxonomyContext = createContext<TaxonomyValue>({
 export const TaxonomyProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const { socket, connected } = useSocket();
-  const [data, setData] = useState<Pick<TaxonomyValue, 'categories' | 'departments' | 'scopes' | 'locations'>>({
+  const [data, setData] = useState<Pick<TaxonomyValue, 'categories' | 'departments' | 'scopes'>>({
     categories: [],
     departments: [],
     scopes: [],
-    locations: [],
   });
   const [loading, setLoading] = useState(true);
 
@@ -55,7 +52,6 @@ export const TaxonomyProvider = ({ children }: { children: ReactNode }) => {
         categories: res.categories,
         departments: res.departments,
         scopes: res.scopes,
-        locations: res.locations,
       });
     } catch {
       toast.error('Could not load the latest options.');
@@ -66,7 +62,7 @@ export const TaxonomyProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!user) {
-      setData({ categories: [], departments: [], scopes: [], locations: [] });
+      setData({ categories: [], departments: [], scopes: [] });
       setLoading(true);
       return;
     }

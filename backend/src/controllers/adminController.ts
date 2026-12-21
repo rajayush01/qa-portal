@@ -7,7 +7,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { requireString } from '../utils/validate';
 import { emitQuestionAnswered, emitQuestionUpdated } from '../sockets/index';
 import { streamQuestionsExcel } from '../services/excelExportService';
-import { FALLBACK_SCOPE, getScopeLabelMap, prettifySlug } from '../services/taxonomyService';
+import { FALLBACK_SCOPE, escapeRegex, getScopeLabelMap, prettifySlug } from '../services/taxonomyService';
 
 const DATE_PRESETS: Record<string, () => Date> = {
   today: () => {
@@ -76,7 +76,10 @@ const buildFilter = (query: Request['query']): FilterQuery<IQuestion> => {
   }
 
   const location = query.location as string | undefined;
-  if (location && location !== 'all') filter.location = location;
+  if (location && location !== 'all') {
+    // Case/spacing-insensitive so typed variants of one place filter together.
+    filter.location = new RegExp(`^\\s*${escapeRegex(location.trim()).replace(/\s+/g, '\\s+')}\\s*$`, 'i');
+  }
 
   const sessionFlagged = query.sessionFlagged as string | undefined;
   if (sessionFlagged === 'true') filter.sessionFlagged = true;
@@ -233,6 +236,17 @@ export const getFacets = asyncHandler(async (_req: Request, res: Response) => {
     return [...listed, ...legacy];
   };
 
+  // Free-text locations: merge spelling variants, most common spelling wins.
+  const mergeLocations = (used: string[]) => {
+    const groups = new Map<string, string>();
+    for (const v of used) {
+      if (typeof v !== 'string') continue;
+      const clean = v.trim().replace(/\s+/g, ' ');
+      if (clean && !groups.has(clean.toLowerCase())) groups.set(clean.toLowerCase(), clean);
+    }
+    return [...groups.values()].sort((a, b) => a.localeCompare(b));
+  };
+
   const scopeEntries = taxonomy.filter((e) => e.kind === 'scope' && e.slug);
   const labelBySlug = new Map(scopeEntries.map((e) => [e.slug as string, e.name]));
   const listedScopes = scopeEntries.filter((e) => e.isActive).map((e) => ({ value: e.slug as string, label: e.name }));
@@ -247,7 +261,7 @@ export const getFacets = asyncHandler(async (_req: Request, res: Response) => {
     facets: {
       departments: names('department', usedDepartments),
       categories: names('category', usedCategories),
-      locations: names('location', usedLocations),
+      locations: mergeLocations(usedLocations),
       scopes: [...listedScopes, ...legacyScopes],
     },
   });
