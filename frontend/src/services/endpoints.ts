@@ -1,5 +1,15 @@
 import { api } from './api';
-import { AdminFilters, Insights, AuthUser, Question, DashboardStats, Pagination, TaxonomyEntry } from '@/types';
+import {
+  AdminFilters,
+  Insights,
+  AuthUser,
+  Question,
+  DashboardStats,
+  Pagination,
+  TaxonomyEntry,
+  TaxonomyKind,
+  Facets,
+} from '@/types';
 
 export const authApi = {
   login: (email: string, password: string) =>
@@ -10,16 +20,18 @@ export const authApi = {
 
 export const taxonomyApi = {
   list: () =>
-    api.get<{ success: boolean; categories: TaxonomyEntry[]; departments: TaxonomyEntry[] }>(
-      '/categories'
-    ),
-  create: (name: string, kind: 'category' | 'department') =>
-    api.post('/categories', { name, kind }),
+    api.get<{
+      success: boolean;
+      categories: TaxonomyEntry[];
+      departments: TaxonomyEntry[];
+      scopes: TaxonomyEntry[];
+      locations: TaxonomyEntry[];
+    }>('/categories'),
+  create: (name: string, kind: TaxonomyKind) => api.post('/categories', { name, kind }),
   update: (id: string, patch: Partial<{ name: string; isActive: boolean }>) =>
     api.put(`/categories/${id}`, patch),
   remove: (id: string) => api.delete(`/categories/${id}`),
-  reorder: (kind: 'category' | 'department', ids: string[]) =>
-    api.put('/categories/reorder', { kind, ids }),
+  reorder: (kind: TaxonomyKind, ids: string[]) => api.put('/categories/reorder', { kind, ids }),
 };
 
 export const questionApi = {
@@ -50,11 +62,7 @@ const buildParams = (filters: AdminFilters) => ({
 
 export const adminApi = {
   stats: () => api.get<{ success: boolean; stats: DashboardStats }>('/admin/stats'),
-  facets: () =>
-    api.get<{
-      success: boolean;
-      facets: { departments: string[]; categories: string[]; locations: string[] };
-    }>('/admin/facets'),
+  facets: () => api.get<{ success: boolean; facets: Facets }>('/admin/facets'),
   insights: (filters: AdminFilters, top = 8) =>
     api.get<{ success: boolean } & Insights>('/admin/insights', {
       params: { ...buildParams(filters), page: undefined, limit: undefined, top },

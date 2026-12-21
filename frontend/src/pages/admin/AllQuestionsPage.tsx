@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search as SearchIcon } from 'lucide-react';
 import { adminApi } from '@/services/endpoints';
-import { AdminFilters, Question } from '@/types';
+import { AdminFilters, Facets, Question } from '@/types';
 import { FilterBar } from '@/components/admin/FilterBar';
 import { QuestionsTable } from '@/components/admin/QuestionsTable';
 import { PaginationBar } from '@/components/admin/PaginationBar';
@@ -57,14 +57,21 @@ export const AllQuestionsPage = ({
   );
   const [questions, setQuestions] = useState<Question[]>([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
-  const [facets, setFacets] = useState({ departments: [] as string[], categories: [] as string[], locations: [] as string[] });
+  const [facets, setFacets] = useState<Facets>({ departments: [], categories: [], locations: [], scopes: [] });
+  const [facetsReady, setFacetsReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Question | null>(null);
   const [newIds, setNewIds] = useState<string[]>([]);
   const { socket, connected } = useSocket();
 
   const loadFacets = useCallback(() => {
-    adminApi.facets().then(({ data }) => setFacets(data.facets)).catch(() => {});
+    adminApi
+      .facets()
+      .then(({ data }) => {
+        setFacets(data.facets);
+        setFacetsReady(true);
+      })
+      .catch(() => {});
   }, []);
 
   const load = useCallback(async () => {
@@ -87,6 +94,31 @@ export const AllQuestionsPage = ({
   useEffect(() => {
     load();
   }, [load]);
+
+  // A filter pointing at a value that no longer exists anywhere (e.g. an entry
+  // was renamed while this page was open) would show an empty list and a blank
+  // dropdown, so drop it.
+  useEffect(() => {
+    if (!facetsReady) return;
+    const stale =
+      (filters.department && !facets.departments.includes(filters.department)) ||
+      (filters.category && filters.category !== '__none__' && !facets.categories.includes(filters.category)) ||
+      (filters.location && !facets.locations.includes(filters.location)) ||
+      (filters.scope && !facets.scopes.some((o) => o.value === filters.scope));
+    if (!stale) return;
+    setFilters({
+      ...filters,
+      department: filters.department && facets.departments.includes(filters.department) ? filters.department : undefined,
+      category:
+        filters.category === '__none__' || (filters.category && facets.categories.includes(filters.category))
+          ? filters.category
+          : undefined,
+      location: filters.location && facets.locations.includes(filters.location) ? filters.location : undefined,
+      scope: filters.scope && facets.scopes.some((o) => o.value === filters.scope) ? filters.scope : undefined,
+      page: 1,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facets, facetsReady]);
 
   // Deep-link support: /admin/questions?open=Q-2026-000123
   useEffect(() => {
@@ -122,12 +154,17 @@ export const AllQuestionsPage = ({
     socket.on('question:new', onNew);
     socket.on('question:answered', onChanged);
     socket.on('question:updated', onChanged);
-    socket.on('taxonomy:changed', loadFacets);
+    // A rename rewrites existing questions, so refresh the rows as well as the options.
+    const onTaxonomy = () => {
+      loadFacets();
+      load();
+    };
+    socket.on('taxonomy:changed', onTaxonomy);
     return () => {
       socket.off('question:new', onNew);
       socket.off('question:answered', onChanged);
       socket.off('question:updated', onChanged);
-      socket.off('taxonomy:changed', loadFacets);
+      socket.off('taxonomy:changed', onTaxonomy);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socket, load, loadFacets]);
@@ -155,6 +192,7 @@ export const AllQuestionsPage = ({
       <FilterBar
         filters={filters}
         onChange={setFilters}
+        scopes={facets.scopes}
         departments={facets.departments}
         categories={facets.categories}
         locations={facets.locations}

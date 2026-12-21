@@ -3,7 +3,8 @@ import { X, Calendar, Building2, Layers, MapPin, Tag, User as UserIcon, CheckCir
 import { Question } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { QuestionIdChip, AttachmentList } from '@/components/common/QuestionBits';
-import { scopeLabel, categoryLabel } from '@/constants/scopes';
+import { categoryLabel } from '@/constants/scopes';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 
 const fmt = (d?: string) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
@@ -13,7 +14,9 @@ export const QuestionDetailModal = ({
 }: {
   question: Question | null;
   onClose: () => void;
-}) => (
+}) => {
+  const { scopeLabel } = useTaxonomy();
+  return (
   <AnimatePresence>
     {question && (
       <motion.div
@@ -120,4 +123,5 @@ export const QuestionDetailModal = ({
       </motion.div>
     )}
   </AnimatePresence>
-);
+  );
+};

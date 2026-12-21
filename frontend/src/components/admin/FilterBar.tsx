@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Search, Download, ChevronDown } from 'lucide-react';
-import { AdminFilters } from '@/types';
+import { AdminFilters, ScopeOption } from '@/types';
 import { Button } from '@/components/common/Button';
-import { SCOPE_OPTIONS } from '@/constants/scopes';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' },
@@ -22,6 +21,7 @@ const DATE_OPTIONS = [
 export const FilterBar = ({
   filters,
   onChange,
+  scopes,
   departments,
   categories,
   locations,
@@ -31,6 +31,7 @@ export const FilterBar = ({
 }: {
   filters: AdminFilters;
   onChange: (next: AdminFilters) => void;
+  scopes: ScopeOption[];
   departments: string[];
   categories: string[];
   locations: string[];
@@ -92,7 +93,7 @@ export const FilterBar = ({
           className={selectClass}
         >
           <option value="all">All scopes</option>
-          {SCOPE_OPTIONS.map((o) => (
+          {scopes.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>

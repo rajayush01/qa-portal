@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart3, ChevronRight } from 'lucide-react';
 import { useSocket } from '@/context/SocketContext';
 import { adminApi } from '@/services/endpoints';
-import { AdminFilters, InsightDimension, InsightRow } from '@/types';
-import { SCOPE_OPTIONS, scopeLabel, categoryLabel } from '@/constants/scopes';
+import { AdminFilters, Facets, InsightDimension, InsightRow } from '@/types';
+import { categoryLabel } from '@/constants/scopes';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 
 const DIMENSIONS: { key: InsightDimension; label: string }[] = [
   { key: 'scope', label: 'Scope' },
@@ -24,7 +25,7 @@ const DATE_OPTIONS = [
 
 const STATUS_OPTIONS = ['all', 'unanswered', 'answered', 'archived'];
 
-const labelFor = (dim: InsightDimension, v: string) => {
+const labelFor = (dim: InsightDimension, v: string, scopeLabel: (slug?: string) => string) => {
   if (dim === 'scope') return scopeLabel(v);
   if (dim === 'category') return categoryLabel(v);
   if (dim === 'status') return v.charAt(0).toUpperCase() + v.slice(1);
@@ -40,7 +41,8 @@ export const InsightsPanel = () => {
   const [filters, setFilters] = useState<AdminFilters>({});
   const [rows, setRows] = useState<Record<InsightDimension, InsightRow[]> | null>(null);
   const [total, setTotal] = useState(0);
-  const [facets, setFacets] = useState({ departments: [] as string[], categories: [] as string[], locations: [] as string[] });
+  const [facets, setFacets] = useState<Facets>({ departments: [], categories: [], locations: [], scopes: [] });
+  const { scopeLabel } = useTaxonomy();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0); // bumped by live events to refetch
@@ -141,7 +143,7 @@ export const InsightsPanel = () => {
         </select>
         <select value={filters.scope || 'all'} onChange={(e) => set({ scope: e.target.value })} className={selectClass}>
           <option value="all">All scopes</option>
-          {SCOPE_OPTIONS.map((o) => (
+          {facets.scopes.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
@@ -195,8 +197,8 @@ export const InsightsPanel = () => {
                 className="group flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-ink-800/70 sm:gap-3"
               >
               <span className="w-4 shrink-0 text-right text-xs text-ink-500">{i + 1}</span>
-              <span className="w-24 shrink-0 truncate text-ink-200 sm:w-40" title={labelFor(dim, r.value)}>
-                {labelFor(dim, r.value)}
+              <span className="w-24 shrink-0 truncate text-ink-200 sm:w-40" title={labelFor(dim, r.value, scopeLabel)}>
+                {labelFor(dim, r.value, scopeLabel)}
               </span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-800">
                 <div

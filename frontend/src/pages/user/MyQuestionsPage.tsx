@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Inbox, CheckCircle2, Clock } from 'lucide-react';
 import { questionApi } from '@/services/endpoints';
 import { Question } from '@/types';
-import { SCOPE_OPTIONS } from '@/constants/scopes';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 import { QuestionCard } from '@/components/user/QuestionCard';
 import { QuestionDetailModal } from '@/components/common/QuestionDetailModal';
 import { CardSkeleton, EmptyState } from '@/components/common/States';
@@ -34,6 +34,7 @@ export const MyQuestionsPage = ({ status = 'all' }: { status?: 'all' | 'answered
   const [selected, setSelected] = useState<Question | null>(null);
   const [scope, setScope] = useState<'all' | string>('all');
   const { socket, connected } = useSocket();
+  const { scopeOptions } = useTaxonomy();
   const copy = COPY[status];
 
   const load = useCallback(async () => {
@@ -71,13 +72,25 @@ export const MyQuestionsPage = ({ status = 'all' }: { status?: 'all' | 'answered
       setSelected((prev) => (prev?.questionId === updated.questionId ? updated : prev));
     };
 
+    // Renames rewrite the values stored on existing questions.
+    const onTaxonomy = () => load();
+
     socket.on('question:answered', onAnswered);
     socket.on('question:updated', onUpdated);
+    socket.on('taxonomy:changed', onTaxonomy);
     return () => {
+      socket.off('taxonomy:changed', onTaxonomy);
       socket.off('question:answered', onAnswered);
       socket.off('question:updated', onUpdated);
     };
-  }, [socket]);
+  }, [socket, load]);
+
+  // If the chosen scope was removed by an admin, fall back to "All".
+  useEffect(() => {
+    if (scope !== 'all' && scopeOptions.length && !scopeOptions.some((o) => o.value === scope) && scope !== 'other') {
+      setScope('all');
+    }
+  }, [scopeOptions, scope]);
 
   // Server already filters by scope; keep the client-side guard so a live
   // socket update can never leak a non-matching card into the list.
@@ -92,7 +105,7 @@ export const MyQuestionsPage = ({ status = 'all' }: { status?: 'all' | 'answered
       <h1 className="mb-4 font-display text-xl text-ink-100 sm:text-2xl">{copy.title}</h1>
 
       <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Filter by scope">
-        {[{ value: 'all', label: 'All' }, ...SCOPE_OPTIONS].map((o) => {
+        {[{ value: 'all', label: 'All' }, ...scopeOptions].map((o) => {
           const active = scope === o.value;
           return (
             <button

@@ -3,7 +3,8 @@ import { Paperclip, Bookmark } from 'lucide-react';
 import { Question } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { QuestionIdChip } from '@/components/common/QuestionBits';
-import { scopeLabel, categoryLabel } from '@/constants/scopes';
+import { categoryLabel } from '@/constants/scopes';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 
 const fmt = (d: string) => new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -15,7 +16,9 @@ export const QuestionsTable = ({
   questions: Question[];
   onOpen: (q: Question) => void;
   highlightIds?: string[];
-}) => (
+}) => {
+  const { scopeLabel } = useTaxonomy();
+  return (
   <>
     {/* Desktop table */}
     <div className="hidden overflow-x-auto rounded-2xl border border-ink-700 lg:block">
@@ -101,4 +104,5 @@ export const QuestionsTable = ({
       ))}
     </div>
   </>
-);
+  );
+};

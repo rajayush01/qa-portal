@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { Radio, Search, Bookmark, MessageSquareReply, Paperclip, CheckCircle2 } from 'lucide-react';
 import { adminApi } from '@/services/endpoints';
-import { Question } from '@/types';
-import { SCOPE_OPTIONS, scopeLabel } from '@/constants/scopes';
+import { Facets, Question } from '@/types';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 import { QuestionIdChip } from '@/components/common/QuestionBits';
 import { Button } from '@/components/common/Button';
 import { AdminAnswerModal } from '@/components/admin/AdminAnswerModal';
@@ -25,12 +25,14 @@ export const LiveSessionPage = () => {
   const [fLocation, setFLocation] = useState('all');
   const [onlyFlagged, setOnlyFlagged] = useState(false);
 
-  // Filter options are derived from what is actually in the queue.
-  const uniq = (vals: string[]) => Array.from(new Set(vals)).sort((a, b) => a.localeCompare(b));
-  const departments = useMemo(() => uniq(questions.map((q) => q.department).filter(Boolean)), [questions]);
-  const categories = useMemo(() => uniq(questions.map((q) => q.category).filter(Boolean)), [questions]);
-  const hasUncategorised = useMemo(() => questions.some((q) => !q.category), [questions]);
-  const locations = useMemo(() => uniq(questions.map((q) => q.location).filter(Boolean)), [questions]);
+  // Filter options come from the same admin-managed lists as the user form and
+  // every other admin screen (not from whatever happens to be in the queue).
+  const { scopeLabel } = useTaxonomy();
+  const [facets, setFacets] = useState<Facets>({ departments: [], categories: [], locations: [], scopes: [] });
+  const loadFacets = useCallback(() => {
+    adminApi.facets().then(({ data }) => setFacets(data.facets)).catch(() => undefined);
+  }, []);
+  const { departments, categories, locations } = facets;
 
   const visible = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -66,13 +68,18 @@ export const LiveSessionPage = () => {
 
   // (Re)load the queue on mount and every time the socket reconnects, so
   // nothing submitted while we were offline is missed.
-  useEffect(() => {
+  const loadQueue = useCallback(() => {
     adminApi
       .list({ status: 'unanswered', limit: 100 })
       .then(({ data }) => setQuestions(data.questions))
       .catch((err) => toast.error(err.message))
       .finally(() => setLoading(false));
-  }, [connected]);
+  }, []);
+
+  useEffect(() => {
+    loadQueue();
+    loadFacets();
+  }, [connected, loadQueue, loadFacets]);
 
   useEffect(() => {
     if (!socket) return;
@@ -92,15 +99,32 @@ export const LiveSessionPage = () => {
       );
     };
 
+    // An admin renamed/removed an option: refresh the choices, and the queue
+    // itself since renames rewrite the values on existing questions.
+    const onTaxonomy = () => {
+      loadFacets();
+      loadQueue();
+    };
+
     socket.on('question:new', onNew);
     socket.on('question:answered', onAnswered);
     socket.on('question:updated', onUpdated);
+    socket.on('taxonomy:changed', onTaxonomy);
     return () => {
+      socket.off('taxonomy:changed', onTaxonomy);
       socket.off('question:new', onNew);
       socket.off('question:answered', onAnswered);
       socket.off('question:updated', onUpdated);
     };
-  }, [socket]);
+  }, [socket, loadFacets, loadQueue]);
+
+  // Drop a filter whose value no longer exists after an options change.
+  useEffect(() => {
+    if (fScope !== 'all' && facets.scopes.length && !facets.scopes.some((o) => o.value === fScope)) setFScope('all');
+    if (fDept !== 'all' && departments.length && !departments.includes(fDept)) setFDept('all');
+    if (fCategory !== 'all' && fCategory !== '__none__' && categories.length && !categories.includes(fCategory)) setFCategory('all');
+    if (fLocation !== 'all' && locations.length && !locations.includes(fLocation)) setFLocation('all');
+  }, [facets, fScope, fDept, fCategory, fLocation, departments, categories, locations]);
 
   const handleAnswered = (updated: Question) => {
     setQuestions((prev) => prev.filter((q) => q.questionId !== updated.questionId));
@@ -152,7 +176,7 @@ export const LiveSessionPage = () => {
         <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
           <select value={fScope} onChange={(e) => setFScope(e.target.value)} className={selectClass}>
             <option value="all">All scopes</option>
-            {SCOPE_OPTIONS.map((o) => (
+            {facets.scopes.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
@@ -167,7 +191,7 @@ export const LiveSessionPage = () => {
             {categories.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
-            {hasUncategorised && <option value="__none__">Uncategorised</option>}
+            <option value="__none__">Uncategorised</option>
           </select>
           <select value={fLocation} onChange={(e) => setFLocation(e.target.value)} className={selectClass}>
             <option value="all">All locations</option>

@@ -5,7 +5,8 @@ import { X, Calendar, Building2, Layers, MapPin, Tag, User as UserIcon, Bookmark
 import { Question } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { QuestionIdChip, AttachmentList } from '@/components/common/QuestionBits';
-import { scopeLabel, categoryLabel } from '@/constants/scopes';
+import { categoryLabel } from '@/constants/scopes';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 import { Textarea } from '@/components/common/FormFields';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/States';
@@ -25,6 +26,7 @@ export const AdminAnswerModal = ({
   onAnswered: (q: Question) => void;
   onFlag: (q: Question) => void;
 }) => {
+  const { scopeLabel } = useTaxonomy();
   const [answer, setAnswer] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [flagging, setFlagging] = useState(false);

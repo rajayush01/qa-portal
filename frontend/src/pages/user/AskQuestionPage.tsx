@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -6,10 +6,10 @@ import { Paperclip, X, FileText, CheckCircle2, Loader2 } from 'lucide-react';
 import { Input, RadioGroup, Select, Textarea } from '@/components/common/FormFields';
 import { Button } from '@/components/common/Button';
 import { QuestionIdChip } from '@/components/common/QuestionBits';
-import { questionApi, taxonomyApi } from '@/services/endpoints';
-import { QuestionScope, TaxonomyEntry } from '@/types';
-import { SCOPE_OPTIONS } from '@/constants/scopes';
-import { useSocket } from '@/context/SocketContext';
+import { questionApi } from '@/services/endpoints';
+import { QuestionScope } from '@/types';
+import { useTaxonomy } from '@/context/TaxonomyContext';
+import { useAuth } from '@/context/AuthContext';
 
 const MAX_CHARS = 1000;
 const MAX_FILES = 5;
@@ -22,11 +22,9 @@ const formatSize = (bytes: number) =>
 export const AskQuestionPage = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { socket } = useSocket();
-
-  const [departments, setDepartments] = useState<TaxonomyEntry[]>([]);
-  const [categories, setCategories] = useState<TaxonomyEntry[]>([]);
-  const [taxonomyLoading, setTaxonomyLoading] = useState(true);
+  const { user } = useAuth();
+  // The same admin-managed lists the admin console edits; kept live by the context.
+  const { departments, categories, locations, scopeOptions, loading: taxonomyLoading } = useTaxonomy();
 
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [name, setName] = useState('');
@@ -41,33 +39,21 @@ export const AskQuestionPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
 
-  // Options are re-fetched whenever an admin edits them, so the form never
-  // offers a removed category/department.
-  const loadTaxonomy = useCallback(async () => {
-    try {
-      const { data } = await taxonomyApi.list();
-      setDepartments(data.departments);
-      setCategories(data.categories);
-      setDepartment((cur) => (data.departments.some((d) => d.name === cur) ? cur : data.departments[0]?.name ?? ''));
-      setCategory((cur) => (!cur || data.categories.some((c) => c.name === cur) ? cur : ''));
-    } catch {
-      toast.error('Could not load departments and categories.');
-    } finally {
-      setTaxonomyLoading(false);
-    }
-  }, []);
-
+  // Whenever an admin edits the lists, keep every selection valid: a value that
+  // was removed or renamed is replaced (department/location default to the
+  // user's profile when it is still an option) or cleared (scope/category).
   useEffect(() => {
-    loadTaxonomy();
-  }, [loadTaxonomy]);
-
-  useEffect(() => {
-    if (!socket) return;
-    socket.on('taxonomy:changed', loadTaxonomy);
-    return () => {
-      socket.off('taxonomy:changed', loadTaxonomy);
-    };
-  }, [socket, loadTaxonomy]);
+    setDepartment((cur) => {
+      if (departments.some((d) => d.name === cur)) return cur;
+      return departments.find((d) => d.name === user?.department)?.name ?? departments[0]?.name ?? '';
+    });
+    setLocation((cur) => {
+      if (locations.some((l) => l.name === cur)) return cur;
+      return locations.find((l) => l.name === user?.location)?.name ?? '';
+    });
+    setCategory((cur) => (!cur || categories.some((c) => c.name === cur) ? cur : ''));
+    setScope((cur) => (!cur || scopeOptions.some((o) => o.value === cur) ? cur : ''));
+  }, [departments, categories, locations, scopeOptions, user]);
 
   const handleFilesSelected = (fileList: FileList | null) => {
     if (!fileList) return;
@@ -102,7 +88,7 @@ export const AskQuestionPage = () => {
     if (!isAnonymous && !name.trim()) next.name = 'Name is required unless submitting anonymously.';
     if (!department) next.department = 'Select a department.';
     if (!scope) next.scope = 'Please select a scope.';
-    if (!location.trim()) next.location = 'Location is required.';
+    if (!location) next.location = 'Select a location.';
     if (!questionText.trim()) next.questionText = 'Enter your question.';
     else if (questionText.length > MAX_CHARS) next.questionText = `Question must be ${MAX_CHARS} characters or fewer.`;
     setErrors(next);
@@ -120,7 +106,7 @@ export const AskQuestionPage = () => {
       if (!isAnonymous) formData.append('name', name.trim());
       formData.append('department', department);
       formData.append('scope', scope);
-      formData.append('location', location.trim());
+      formData.append('location', location);
       formData.append('category', category);
       formData.append('questionText', questionText.trim());
       files.forEach((f) => formData.append('attachments', f));
@@ -139,7 +125,6 @@ export const AskQuestionPage = () => {
     setName('');
     setScope('');
     setCategory('');
-    setLocation('');
     setQuestionText('');
     setFiles([]);
     setIsAnonymous(false);
@@ -256,7 +241,7 @@ export const AskQuestionPage = () => {
           name="scope"
           label="Scope"
           required
-          options={SCOPE_OPTIONS}
+          options={scopeOptions}
           value={scope}
           onChange={(v) => {
             setScope(v);
@@ -265,14 +250,20 @@ export const AskQuestionPage = () => {
           error={errors.scope}
         />
 
-        <Input
+        <Select
           label="Location"
           required
-          placeholder="e.g. Mumbai, Bengaluru, Remote"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
           error={errors.location}
-        />
+        >
+          <option value="">Select a location</option>
+          {locations.map((l) => (
+            <option key={l._id} value={l.name}>
+              {l.name}
+            </option>
+          ))}
+        </Select>
 
         <div>
           <Textarea

@@ -10,15 +10,8 @@ export interface AuthUser {
 }
 
 export type QuestionStatus = 'unanswered' | 'answered' | 'archived';
-export type QuestionScope =
-  | 'one-earth'
-  | 'other-offices'
-  | 'project-sites'
-  | 'oms-sites'
-  | 'manufacturing-plant'
-  | 'international'
-  | 'se-forge'
-  | 'renom-energy';
+// Scopes are admin-managed; a question stores the scope's slug.
+export type QuestionScope = string;
 
 export interface Attachment {
   fileName: string;
@@ -64,11 +57,26 @@ export interface DashboardStats {
   today: number;
 }
 
+export type TaxonomyKind = 'category' | 'department' | 'scope' | 'location';
+
 export interface TaxonomyEntry {
   _id: string;
   name: string;
-  kind: 'category' | 'department';
+  kind: TaxonomyKind;
+  slug?: string; // scopes only: the value stored on questions
   isActive: boolean;
+}
+
+export interface ScopeOption {
+  value: string;
+  label: string;
+}
+
+export interface Facets {
+  departments: string[];
+  categories: string[];
+  locations: string[];
+  scopes: ScopeOption[];
 }
 
 export interface InsightRow {

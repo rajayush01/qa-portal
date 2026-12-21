@@ -3,11 +3,14 @@ import { Paperclip, ChevronRight } from 'lucide-react';
 import { Question } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { QuestionIdChip } from '@/components/common/QuestionBits';
-import { scopeLabel, categoryLabel } from '@/constants/scopes';
+import { categoryLabel } from '@/constants/scopes';
+import { useTaxonomy } from '@/context/TaxonomyContext';
 
 const fmt = (d: string) => new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export const QuestionCard = ({ question, onOpen }: { question: Question; onOpen: () => void }) => (
+export const QuestionCard = ({ question, onOpen }: { question: Question; onOpen: () => void }) => {
+  const { scopeLabel } = useTaxonomy();
+  return (
   <motion.button
     layout
     onClick={onOpen}
@@ -38,4 +41,5 @@ export const QuestionCard = ({ question, onOpen }: { question: Question; onOpen:
       <ChevronRight size={16} className="text-ink-500" />
     </div>
   </motion.button>
-);
+  );
+};

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { SocketProvider } from '@/context/SocketContext';
+import { TaxonomyProvider } from '@/context/TaxonomyContext';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 
 import { LoginPage } from '@/pages/LoginPage';
@@ -75,7 +76,9 @@ export default function App() {
               },
             }}
           />
-          <AppRoutes />
+          <TaxonomyProvider>
+            <AppRoutes />
+          </TaxonomyProvider>
         </SocketProvider>
       </AuthProvider>
     </BrowserRouter>

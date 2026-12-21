@@ -21,7 +21,7 @@ const NAV = [
   { to: '/admin/live-session', label: 'Live Session', icon: Radio },
   { to: '/admin/unanswered', label: 'Unanswered', icon: Clock },
   { to: '/admin/answered', label: 'Answered', icon: CheckCircle2 },
-  { to: '/admin/categories', label: 'Categories', icon: Tags },
+  { to: '/admin/categories', label: 'Options', icon: Tags },
 ];
 
 export const AdminLayout = () => {
