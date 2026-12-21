@@ -7,7 +7,8 @@
     "dev": "nodemon src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "seed": "ts-node src/utils/seed.ts"
+    "seed": "ts-node src/utils/seed.ts",
+    "sync-taxonomy": "ts-node src/utils/syncTaxonomy.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

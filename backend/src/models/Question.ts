@@ -2,18 +2,9 @@ import { Schema, model, Document, Types } from 'mongoose';
 
 export type QuestionStatus = 'unanswered' | 'answered' | 'archived';
 
-export const QUESTION_SCOPES = [
-  'one-earth',
-  'other-offices',
-  'project-sites',
-  'oms-sites',
-  'manufacturing-plant',
-  'international',
-  'se-forge',
-  'renom-energy',
-  'other',
-] as const;
-export type QuestionScope = (typeof QUESTION_SCOPES)[number];
+// Scopes are admin-managed (see Category model, kind: 'scope'); a question
+// stores the scope's slug. Legacy questions without one count as 'other'.
+export type QuestionScope = string;
 
 export interface IAttachment {
   fileName: string;
@@ -64,7 +55,7 @@ const questionSchema = new Schema<IQuestion>(
     isAnonymous: { type: Boolean, default: false },
     name: { type: String, trim: true, maxlength: 120 },
     department: { type: String, required: true, trim: true, index: true },
-    scope: { type: String, enum: QUESTION_SCOPES, default: 'other', required: true, index: true },
+    scope: { type: String, trim: true, default: 'other', required: true, index: true },
     location: { type: String, required: true, trim: true, index: true },
     category: { type: String, default: '', trim: true, index: true }, // optional
     questionText: { type: String, required: true, trim: true, maxlength: 1000 },

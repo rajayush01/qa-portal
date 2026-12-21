@@ -3,9 +3,11 @@ import { createApp } from './app';
 import { connectDB } from './config/db';
 import { initSocket } from './sockets/index';
 import { env } from './config/env';
+import { syncTaxonomy } from './services/taxonomyService';
 
 const start = async (): Promise<void> => {
   await connectDB();
+  await syncTaxonomy();
 
   const app = createApp();
   const server = http.createServer(app);

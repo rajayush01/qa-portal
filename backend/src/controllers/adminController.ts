@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import { FilterQuery } from 'mongoose';
 import { Category } from '../models/Category';
-import { Question, IQuestion, QUESTION_SCOPES } from '../models/Question';
+import { Question, IQuestion } from '../models/Question';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { requireString } from '../utils/validate';
 import { emitQuestionAnswered, emitQuestionUpdated } from '../sockets/index';
 import { streamQuestionsExcel } from '../services/excelExportService';
+import { FALLBACK_SCOPE, getScopeLabelMap, prettifySlug } from '../services/taxonomyService';
 
 const DATE_PRESETS: Record<string, () => Date> = {
   today: () => {
@@ -64,8 +65,8 @@ const buildFilter = (query: Request['query']): FilterQuery<IQuestion> => {
   }
 
   const scope = query.scope as string | undefined;
-  if (scope && (QUESTION_SCOPES as readonly string[]).includes(scope)) {
-    if (scope === 'other') {
+  if (scope && scope !== 'all') {
+    if (scope === FALLBACK_SCOPE) {
       // Legacy questions without a scope count as "other".
       const legacy = [{ scope: 'other' }, { scope: { $exists: false } }];
       filter.$and = [...(filter.$and ?? []), { $or: legacy }];
@@ -208,31 +209,46 @@ export const exportQuestions = asyncHandler(async (req: Request, res: Response) 
   const filter = exportAll ? {} : buildFilter(req.query);
 
   const questions = await Question.find(filter).sort({ createdAt: -1 });
-  await streamQuestionsExcel(res, questions, exportAll ? 'all-questions' : 'filtered-questions');
+  const scopeLabels = await getScopeLabelMap();
+  await streamQuestionsExcel(res, questions, exportAll ? 'all-questions' : 'filtered-questions', scopeLabels);
 });
 
+// Filter options for every admin screen. Built from the admin-managed lists
+// (so they match the user form exactly, in the same order), followed by any
+// value still present on existing questions that is no longer in a list
+// (renamed away / removed), so those questions stay reachable by filter.
 export const getFacets = asyncHandler(async (_req: Request, res: Response) => {
-  const [departments, categories, locations] = await Promise.all([
+  const [usedDepartments, usedCategories, usedLocations, usedScopes, taxonomy] = await Promise.all([
     Question.distinct('department'),
     Question.distinct('category'),
     Question.distinct('location'),
+    Question.distinct('scope'),
+    Category.find().sort({ order: 1, name: 1 }).select('name kind slug isActive').lean(),
   ]);
-  // Follow the admin-defined dropdown order; values no longer in the taxonomy
-  // (removed/legacy) go after, alphabetically.
-  const taxonomy = await Category.find().select('name kind order').lean();
-  const rank = (kind: string, name: string) => {
-    const t = taxonomy.find((e) => e.kind === kind && e.name === name);
-    return t ? t.order ?? 0 : Number.MAX_SAFE_INTEGER;
+
+  const names = (kind: string, used: string[]) => {
+    const listed = taxonomy.filter((e) => e.kind === kind && e.isActive).map((e) => e.name);
+    const known = new Set(listed);
+    const legacy = used.filter((v) => typeof v === 'string' && v.trim() && !known.has(v)).sort((a, b) => a.localeCompare(b));
+    return [...listed, ...legacy];
   };
-  const byOrder = (kind: string) => (a: string, b: string) =>
-    rank(kind, a) - rank(kind, b) || a.localeCompare(b);
+
+  const scopeEntries = taxonomy.filter((e) => e.kind === 'scope' && e.slug);
+  const labelBySlug = new Map(scopeEntries.map((e) => [e.slug as string, e.name]));
+  const listedScopes = scopeEntries.filter((e) => e.isActive).map((e) => ({ value: e.slug as string, label: e.name }));
+  const listedSlugs = new Set(listedScopes.map((s) => s.value));
+  const legacyScopes = usedScopes
+    .filter((v) => typeof v === 'string' && v && !listedSlugs.has(v))
+    .sort((a, b) => a.localeCompare(b))
+    .map((v) => ({ value: v, label: labelBySlug.get(v) ?? prettifySlug(v) }));
 
   res.status(200).json({
     success: true,
     facets: {
-      departments: [...departments].sort(byOrder('department')),
-      categories: categories.filter(Boolean).sort(byOrder('category')),
-      locations,
+      departments: names('department', usedDepartments),
+      categories: names('category', usedCategories),
+      locations: names('location', usedLocations),
+      scopes: [...listedScopes, ...legacyScopes],
     },
   });
 });

@@ -1,24 +1,13 @@
 import ExcelJS from 'exceljs';
 import { IQuestion } from '../models/Question';
 import { Response } from 'express';
-
-const SCOPE_LABELS: Record<string, string> = {
-  'one-earth': 'One Earth',
-  'other-offices': 'Other Offices',
-  'project-sites': 'Project Sites',
-  'oms-sites': 'OMS Sites',
-  'manufacturing-plant': 'Manufacturing Plant',
-  international: 'International',
-  'se-forge': 'SE FORGE',
-  'renom-energy': 'Renom Energy',
-  sites: 'Sites',
-  other: 'Other',
-};
+import { prettifySlug } from './taxonomyService';
 
 export const streamQuestionsExcel = async (
   res: Response,
   questions: IQuestion[],
-  filenamePrefix = 'questions'
+  filenamePrefix = 'questions',
+  scopeLabels: Record<string, string> = {}
 ): Promise<void> => {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Q&A Portal';
@@ -58,7 +47,7 @@ export const streamQuestionsExcel = async (
       name: q.isAnonymous ? 'Anonymous' : q.name || '—',
       anonymous: q.isAnonymous ? 'Yes' : 'No',
       department: q.department,
-      scope: SCOPE_LABELS[q.scope] ?? 'Other',
+      scope: scopeLabels[q.scope] ?? (q.scope ? prettifySlug(q.scope) : 'Other'),
       location: q.location,
       category: q.category || '—',
       question: q.questionText,
