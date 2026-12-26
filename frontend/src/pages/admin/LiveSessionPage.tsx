@@ -163,7 +163,7 @@ export const LiveSessionPage = () => {
             className="w-full rounded-lg border border-ink-600 bg-ink-900 py-2.5 pl-9 pr-3 text-sm text-ink-100 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-accent-500/40"
           />
         </div>
-        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="grid grid-cols-1 items-center gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
           <select value={fDept} onChange={(e) => setFDept(e.target.value)} className={selectClass}>
             <option value="all">All departments</option>
             {departments.map((d) => (
@@ -180,7 +180,7 @@ export const LiveSessionPage = () => {
             <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />
             For later
           </label>
-          <div className="col-span-2 flex items-center justify-between gap-3 text-xs text-ink-400 sm:ml-auto sm:justify-start">
+          <div className="min-[420px]:col-span-2 flex items-center justify-between gap-3 text-xs text-ink-400 sm:ml-auto sm:justify-start">
             <span>
               Showing {visible.length} of {questions.length}
             </span>

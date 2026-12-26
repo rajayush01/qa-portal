@@ -68,7 +68,7 @@ export const FilterBar = ({
         />
       </div>
 
-      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+      <div className="grid grid-cols-1 items-center gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
         {!lockStatus && (
           <select
             value={filters.status || 'all'}
@@ -121,7 +121,7 @@ export const FilterBar = ({
           ))}
         </select>
 
-        <label className="col-span-2 flex cursor-pointer items-center gap-2 rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-200 sm:col-span-1">
+        <label className="min-[420px]:col-span-2 flex cursor-pointer items-center gap-2 rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-200 sm:col-span-1">
           <input
             type="checkbox"
             checked={filters.sessionFlagged === 'true'}
@@ -130,7 +130,7 @@ export const FilterBar = ({
           For later
         </label>
 
-        <div className="col-span-2 flex items-center gap-2 sm:ml-auto">
+        <div className="min-[420px]:col-span-2 flex items-center gap-2 sm:ml-auto">
           <Button variant="secondary" size="sm" onClick={onExportFiltered}>
             <Download size={14} />
             Export

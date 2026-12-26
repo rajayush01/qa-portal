@@ -122,7 +122,7 @@ export const InsightsPanel = () => {
         </div>
       </div>
 
-      <div className="mb-5 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+      <div className="mb-5 grid grid-cols-1 items-center gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
         <select value={filters.datePreset || 'all'} onChange={(e) => set({ datePreset: e.target.value })} className={selectClass}>
           {DATE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -153,11 +153,11 @@ export const InsightsPanel = () => {
         <button
           type="button"
           onClick={() => openQuestions()}
-          className="col-span-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-ink-200 hover:bg-ink-800 sm:col-span-1"
+          className="min-[420px]:col-span-2 rounded-lg border border-ink-600 px-3 py-1.5 text-xs text-ink-200 hover:bg-ink-800 sm:col-span-1"
         >
           View all {total}
         </button>
-        <span className="col-span-2 text-xs text-ink-400 sm:col-span-1 sm:ml-auto">{total} matching question{total === 1 ? '' : 's'}</span>
+        <span className="min-[420px]:col-span-2 text-xs text-ink-400 sm:col-span-1 sm:ml-auto">{total} matching question{total === 1 ? '' : 's'}</span>
       </div>
 
       {error ? (
@@ -174,13 +174,13 @@ export const InsightsPanel = () => {
                 type="button"
                 onClick={() => openQuestions(r)}
                 title={`View ${r.count} question${r.count === 1 ? '' : 's'}`}
-                className="group flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-ink-800/70 sm:gap-3"
+                className="group flex w-full flex-wrap items-center gap-2 sm:flex-nowrap rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-ink-800/70 sm:gap-3"
               >
               <span className="w-4 shrink-0 text-right text-xs text-ink-500">{i + 1}</span>
-              <span className="w-24 shrink-0 truncate text-ink-200 sm:w-40" title={labelFor(dim, r.value)}>
+              <span className="min-w-0 flex-1 break-words text-ink-200 sm:w-40 sm:flex-none sm:truncate" title={labelFor(dim, r.value)}>
                 {labelFor(dim, r.value)}
               </span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-800">
+              <div className="order-last h-2 w-full overflow-hidden rounded-full bg-ink-800 sm:order-none sm:w-auto sm:flex-1">
                 <div
                   className={`h-full rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-accent-500/50'}`}
                   style={{ width: `${(r.count / max) * 100}%` }}

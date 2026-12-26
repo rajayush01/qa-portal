@@ -72,7 +72,7 @@ export const ConfirmDialog = ({
         onClick={onCancel}
       >
         <motion.div
-          className="w-full max-w-sm rounded-2xl border border-ink-600 bg-ink-800 p-6 shadow-popover"
+          className="max-h-[90dvh] w-full max-w-sm overflow-y-auto break-words rounded-2xl border border-ink-600 bg-ink-800 p-6 shadow-popover"
           initial={{ opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.98 }}

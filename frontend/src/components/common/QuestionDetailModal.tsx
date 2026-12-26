@@ -24,7 +24,7 @@ export const QuestionDetailModal = ({
         onClick={onClose}
       >
         <motion.div
-          className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-ink-600 bg-ink-800 shadow-popover sm:rounded-2xl"
+          className="max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-ink-600 bg-ink-800 shadow-popover sm:rounded-2xl"
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
@@ -63,7 +63,7 @@ export const QuestionDetailModal = ({
 
             <div>
               <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-500">Question</p>
-              <p className="whitespace-pre-wrap rounded-lg border border-ink-700 bg-ink-900 p-4 text-sm leading-relaxed text-ink-100">
+              <p className="whitespace-pre-wrap break-words rounded-lg border border-ink-700 bg-ink-900 p-4 text-sm leading-relaxed text-ink-100">
                 {question.questionText}
               </p>
             </div>
@@ -93,7 +93,7 @@ export const QuestionDetailModal = ({
               ) : (
                 <div>
                   <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-signal-green">Admin answer</p>
-                  <p className="whitespace-pre-wrap rounded-lg border border-signal-green/25 bg-signal-green/5 p-4 text-sm leading-relaxed text-ink-100">
+                  <p className="whitespace-pre-wrap break-words rounded-lg border border-signal-green/25 bg-signal-green/5 p-4 text-sm leading-relaxed text-ink-100">
                     {question.answer}
                   </p>
                   <p className="mt-2 text-xs text-ink-500">

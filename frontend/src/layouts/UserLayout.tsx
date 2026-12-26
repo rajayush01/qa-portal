@@ -16,8 +16,8 @@ export const UserLayout = () => {
   const { connected } = useSocket();
 
   return (
-    <div className="flex min-h-screen bg-ink-950">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-ink-800 bg-ink-900/40 px-4 py-6 md:flex">
+    <div className="flex min-h-[100dvh] bg-ink-950">
+      <aside className="sticky top-0 hidden h-[100dvh] w-56 shrink-0 flex-col overflow-y-auto lg:w-64 border-r border-ink-800 bg-ink-900/40 px-4 py-6 md:flex">
         <div className="mb-8 px-2">
           <p className="font-display text-xl text-ink-100">Q&amp;A Portal</p>
           <p className="mt-0.5 text-xs text-ink-400">Employee workspace</p>
@@ -65,15 +65,15 @@ export const UserLayout = () => {
         </div>
       </aside>
 
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+      <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-ink-800 bg-ink-900/40 px-5 py-4 md:hidden">
           <p className="font-display text-lg text-ink-100">Q&amp;A Portal</p>
-          <button onClick={logout} className="p-1 text-ink-300" aria-label="Log out">
+          <button onClick={logout} className="-mr-2.5 flex h-11 w-11 items-center justify-center text-ink-300" aria-label="Log out">
             <LogOut size={18} />
           </button>
         </header>
         <MobileNav items={NAV} />
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 md:px-10 md:py-10">
+        <main className="min-w-0 flex-1 px-3 py-5 min-[375px]:px-4 sm:px-6 md:py-8 lg:px-10 lg:py-10">
           <Outlet />
         </main>
       </div>

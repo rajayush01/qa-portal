@@ -19,7 +19,7 @@ export const QuestionCard = ({ question, onOpen }: { question: Question; onOpen:
       <QuestionIdChip id={question.questionId} />
       {/* <StatusBadge status={question.status} /> */}
     </div>
-    <p className="line-clamp-2 text-sm leading-relaxed text-ink-100">{question.questionText}</p>
+    <p className="line-clamp-2 break-words text-sm leading-relaxed text-ink-100">{question.questionText}</p>
     <div className="mt-4 flex items-center justify-between">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-400">
         <span>{fmt(question.createdAt)}</span>

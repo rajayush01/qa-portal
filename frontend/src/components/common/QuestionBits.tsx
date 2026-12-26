@@ -36,7 +36,7 @@ export const AttachmentList = ({
           <div className="flex min-w-0 items-center gap-2.5">
             <FileText size={16} className="shrink-0 text-ink-400" />
             <div className="min-w-0">
-              <p className="truncate text-sm text-ink-100">{a.originalName}</p>
+              <p className="break-all text-sm text-ink-100">{a.originalName}</p>
               <p className="text-xs text-ink-400">{formatSize(a.size)}</p>
             </div>
           </div>
