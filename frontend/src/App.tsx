@@ -6,6 +6,7 @@ import { TaxonomyProvider } from '@/context/TaxonomyContext';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 
 import { LoginPage } from '@/pages/LoginPage';
+import { FullScreenLoader } from '@/components/common/FullScreenLoader';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
 import { UserLayout } from '@/layouts/UserLayout';
@@ -20,7 +21,7 @@ import { CategoriesPage } from '@/pages/admin/CategoriesPage';
 
 const RootRedirect = () => {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <FullScreenLoader />;
   if (!user) return <Navigate to="/login" replace />;
   return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
 };
