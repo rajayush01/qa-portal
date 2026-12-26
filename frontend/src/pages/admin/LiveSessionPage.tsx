@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { Radio, Search, Bookmark, MessageSquareReply, Paperclip, CheckCircle2 } from 'lucide-react';
 import { adminApi } from '@/services/endpoints';
 import { Facets, Question } from '@/types';
-import { useTaxonomy } from '@/context/TaxonomyContext';
 import { QuestionIdChip } from '@/components/common/QuestionBits';
 import { Button } from '@/components/common/Button';
 import { AdminAnswerModal } from '@/components/admin/AdminAnswerModal';
@@ -19,47 +18,40 @@ export const LiveSessionPage = () => {
   const [markingId, setMarkingId] = useState<string | null>(null);
   const { socket, connected } = useSocket();
   const [search, setSearch] = useState('');
-  const [fScope, setFScope] = useState('all');
   const [fDept, setFDept] = useState('all');
-  const [fCategory, setFCategory] = useState('all');
   const [fLocation, setFLocation] = useState('all');
   const [onlyFlagged, setOnlyFlagged] = useState(false);
 
   // Filter options come from the same admin-managed lists as the user form and
   // every other admin screen (not from whatever happens to be in the queue).
-  const { scopeLabel } = useTaxonomy();
   const [facets, setFacets] = useState<Facets>({ departments: [], categories: [], locations: [], scopes: [] });
   const loadFacets = useCallback(() => {
     adminApi.facets().then(({ data }) => setFacets(data.facets)).catch(() => undefined);
   }, []);
-  const { departments, categories, locations } = facets;
+  const { departments, locations } = facets;
 
   const visible = useMemo(() => {
     const s = search.trim().toLowerCase();
     return questions.filter((q) => {
-      if (fScope !== 'all' && (q.scope ?? 'other') !== fScope) return false;
       if (fDept !== 'all' && q.department !== fDept) return false;
-      if (fCategory === '__none__' ? !!q.category : fCategory !== 'all' && q.category !== fCategory) return false;
       if (fLocation !== 'all' && q.location !== fLocation) return false;
       if (onlyFlagged && !q.sessionFlagged) return false;
       if (
         s &&
-        ![q.questionId, q.questionText, q.name ?? '', q.department, q.location, q.category].some((v) =>
+        ![q.questionId, q.questionText, q.name ?? '', q.department, q.location].some((v) =>
           (v ?? '').toLowerCase().includes(s)
         )
       )
         return false;
       return true;
     });
-  }, [questions, search, fScope, fDept, fCategory, fLocation, onlyFlagged]);
+  }, [questions, search, fDept, fLocation, onlyFlagged]);
 
   const filtersActive =
-    !!search || fScope !== 'all' || fDept !== 'all' || fCategory !== 'all' || fLocation !== 'all' || onlyFlagged;
+    !!search || fDept !== 'all' || fLocation !== 'all' || onlyFlagged;
   const clearFilters = () => {
     setSearch('');
-    setFScope('all');
     setFDept('all');
-    setFCategory('all');
     setFLocation('all');
     setOnlyFlagged(false);
   };
@@ -120,11 +112,9 @@ export const LiveSessionPage = () => {
 
   // Drop a filter whose value no longer exists after an options change.
   useEffect(() => {
-    if (fScope !== 'all' && facets.scopes.length && !facets.scopes.some((o) => o.value === fScope)) setFScope('all');
     if (fDept !== 'all' && departments.length && !departments.includes(fDept)) setFDept('all');
-    if (fCategory !== 'all' && fCategory !== '__none__' && categories.length && !categories.includes(fCategory)) setFCategory('all');
     if (fLocation !== 'all' && locations.length && !locations.includes(fLocation)) setFLocation('all');
-  }, [facets, fScope, fDept, fCategory, fLocation, departments, categories, locations]);
+  }, [facets, fDept, fLocation, departments, locations]);
 
   const handleAnswered = (updated: Question) => {
     setQuestions((prev) => prev.filter((q) => q.questionId !== updated.questionId));
@@ -174,24 +164,11 @@ export const LiveSessionPage = () => {
           />
         </div>
         <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-          <select value={fScope} onChange={(e) => setFScope(e.target.value)} className={selectClass}>
-            <option value="all">All scopes</option>
-            {facets.scopes.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
           <select value={fDept} onChange={(e) => setFDept(e.target.value)} className={selectClass}>
             <option value="all">All departments</option>
             {departments.map((d) => (
               <option key={d} value={d}>{d}</option>
             ))}
-          </select>
-          <select value={fCategory} onChange={(e) => setFCategory(e.target.value)} className={selectClass}>
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-            <option value="__none__">Uncategorised</option>
           </select>
           <select value={fLocation} onChange={(e) => setFLocation(e.target.value)} className={selectClass}>
             <option value="all">All locations</option>
@@ -244,10 +221,6 @@ export const LiveSessionPage = () => {
                 <div className="mb-2.5 flex flex-wrap items-center gap-2">
                   <QuestionIdChip id={q.questionId} />
                   <span className="rounded-full bg-ink-800 px-2 py-0.5 text-xs text-ink-300">{q.department}</span>
-                  <span className="rounded-full bg-ink-800 px-2 py-0.5 text-xs text-ink-300">{scopeLabel(q.scope)}</span>
-                  {q.category && (
-                    <span className="rounded-full bg-ink-800 px-2 py-0.5 text-xs text-ink-300">{q.category}</span>
-                  )}
                   {q.location && <span className="text-xs text-ink-500">{q.location}</span>}
                   {q.sessionFlagged && (
                     <span className="flex items-center gap-1 rounded-full bg-signal-amber/25 border border-signal-amber px-2 py-0.5 text-xs text-ink-100">

@@ -4,13 +4,9 @@ import { BarChart3, ChevronRight } from 'lucide-react';
 import { useSocket } from '@/context/SocketContext';
 import { adminApi } from '@/services/endpoints';
 import { AdminFilters, Facets, InsightDimension, InsightRow } from '@/types';
-import { categoryLabel } from '@/constants/scopes';
-import { useTaxonomy } from '@/context/TaxonomyContext';
 
 const DIMENSIONS: { key: InsightDimension; label: string }[] = [
-  { key: 'scope', label: 'Scope' },
   { key: 'department', label: 'Department' },
-  { key: 'category', label: 'Category' },
   { key: 'location', label: 'Location' },
   { key: 'status', label: 'Status' },
 ];
@@ -25,9 +21,7 @@ const DATE_OPTIONS = [
 
 const STATUS_OPTIONS = ['all', 'unanswered', 'answered', 'archived'];
 
-const labelFor = (dim: InsightDimension, v: string, scopeLabel: (slug?: string) => string) => {
-  if (dim === 'scope') return scopeLabel(v);
-  if (dim === 'category') return categoryLabel(v);
+const labelFor = (dim: InsightDimension, v: string) => {
   if (dim === 'status') return v.charAt(0).toUpperCase() + v.slice(1);
   return v || '—';
 };
@@ -37,12 +31,11 @@ const selectClass =
 
 /** "Where do most questions come from?" — ranked counts, sliceable by filters. */
 export const InsightsPanel = () => {
-  const [dim, setDim] = useState<InsightDimension>('scope');
+  const [dim, setDim] = useState<InsightDimension>('department');
   const [filters, setFilters] = useState<AdminFilters>({});
   const [rows, setRows] = useState<Record<InsightDimension, InsightRow[]> | null>(null);
   const [total, setTotal] = useState(0);
   const [facets, setFacets] = useState<Facets>({ departments: [], categories: [], locations: [], scopes: [] });
-  const { scopeLabel } = useTaxonomy();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tick, setTick] = useState(0); // bumped by live events to refetch
@@ -90,13 +83,12 @@ export const InsightsPanel = () => {
   // Open the matching questions: the panel's own filters plus the clicked row.
   const openQuestions = (row?: InsightRow) => {
     const params = new URLSearchParams();
-    (['search', 'status', 'scope', 'department', 'category', 'location', 'datePreset'] as const).forEach((k) => {
+    (['search', 'status', 'department', 'location', 'datePreset'] as const).forEach((k) => {
       const v = filters[k];
       if (v && v !== 'all') params.set(k, v);
     });
     if (row) {
-      if (dim === 'category') params.set('category', row.value || '__none__');
-      else if (row.value || dim === 'scope') params.set(dim, row.value || 'other');
+      if (row.value) params.set(dim, row.value);
     }
     navigate(`/admin/questions?${params.toString()}`);
   };
@@ -141,22 +133,10 @@ export const InsightsPanel = () => {
             <option key={s} value={s}>{s === 'all' ? 'All statuses' : s.charAt(0).toUpperCase() + s.slice(1)}</option>
           ))}
         </select>
-        <select value={filters.scope || 'all'} onChange={(e) => set({ scope: e.target.value })} className={selectClass}>
-          <option value="all">All scopes</option>
-          {facets.scopes.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
         <select value={filters.department || 'all'} onChange={(e) => set({ department: e.target.value })} className={selectClass}>
           <option value="all">All departments</option>
           {facets.departments.map((d) => (
             <option key={d} value={d}>{d}</option>
-          ))}
-        </select>
-        <select value={filters.category || 'all'} onChange={(e) => set({ category: e.target.value })} className={selectClass}>
-          <option value="all">All categories</option>
-          {facets.categories.map((c) => (
-            <option key={c} value={c}>{c}</option>
           ))}
         </select>
         <select value={filters.location || 'all'} onChange={(e) => set({ location: e.target.value })} className={selectClass}>
@@ -197,8 +177,8 @@ export const InsightsPanel = () => {
                 className="group flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-ink-800/70 sm:gap-3"
               >
               <span className="w-4 shrink-0 text-right text-xs text-ink-500">{i + 1}</span>
-              <span className="w-24 shrink-0 truncate text-ink-200 sm:w-40" title={labelFor(dim, r.value, scopeLabel)}>
-                {labelFor(dim, r.value, scopeLabel)}
+              <span className="w-24 shrink-0 truncate text-ink-200 sm:w-40" title={labelFor(dim, r.value)}>
+                {labelFor(dim, r.value)}
               </span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-800">
                 <div

@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { X, Calendar, Building2, Layers, MapPin, Tag, User as UserIcon, Bookmark, CheckCircle2 } from 'lucide-react';
+import { X, Calendar, Building2, MapPin, User as UserIcon, Bookmark, CheckCircle2 } from 'lucide-react';
 import { Question } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { QuestionIdChip, AttachmentList } from '@/components/common/QuestionBits';
-import { categoryLabel } from '@/constants/scopes';
-import { useTaxonomy } from '@/context/TaxonomyContext';
 import { Textarea } from '@/components/common/FormFields';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/States';
@@ -26,7 +24,6 @@ export const AdminAnswerModal = ({
   onAnswered: (q: Question) => void;
   onFlag: (q: Question) => void;
 }) => {
-  const { scopeLabel } = useTaxonomy();
   const [answer, setAnswer] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [flagging, setFlagging] = useState(false);
@@ -128,16 +125,8 @@ export const AdminAnswerModal = ({
                 {question.department}
               </div>
               <div className="flex min-w-0 items-center gap-2 break-words text-ink-400">
-                <Layers size={14} />
-                {scopeLabel(question.scope)}
-              </div>
-              <div className="flex min-w-0 items-center gap-2 break-words text-ink-400">
                 <MapPin size={14} />
                 {question.location}
-              </div>
-              <div className="flex min-w-0 items-center gap-2 break-words text-ink-400">
-                <Tag size={14} />
-                {categoryLabel(question.category)}
               </div>
             </div>
 

@@ -20,23 +20,10 @@ export const createQuestion = asyncHandler(async (req: Request, res: Response) =
   const departmentEntry = await findActiveEntry('department', requireString(req.body?.department, 'Department'));
   if (!departmentEntry) throw ApiError.badRequest('That department is no longer available. Please refresh and choose again.');
 
-  const scopeEntry = await findActiveEntry('scope', requireString(req.body?.scope, 'Scope'));
-  if (!scopeEntry || !scopeEntry.slug) throw ApiError.badRequest('Scope must be from the list.');
-
   // Location is typed by the user; just normalise spacing/case variants.
   const location = await canonicalLocation(requireString(req.body?.location, 'Location', { maxLength: 100 }));
 
-  // Category is optional, but when given it must exist.
-  const rawCategory = typeof req.body?.category === 'string' ? req.body.category.trim() : '';
-  let category = '';
-  if (rawCategory) {
-    const categoryEntry = await findActiveEntry('category', rawCategory);
-    if (!categoryEntry) throw ApiError.badRequest('That category is no longer available. Please refresh and choose again.');
-    category = categoryEntry.name;
-  }
-
   const department = departmentEntry.name;
-  const scope = scopeEntry.slug;
 
   let name: string | undefined;
   if (!isAnonymous) {
@@ -60,9 +47,7 @@ export const createQuestion = asyncHandler(async (req: Request, res: Response) =
     isAnonymous,
     name: isAnonymous ? undefined : name,
     department,
-    scope,
     location,
-    category,
     questionText,
     attachments,
     status: 'unanswered',

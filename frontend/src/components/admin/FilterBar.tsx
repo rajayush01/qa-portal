@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search, Download, ChevronDown } from 'lucide-react';
-import { AdminFilters, ScopeOption } from '@/types';
+import { AdminFilters } from '@/types';
 import { Button } from '@/components/common/Button';
 
 const STATUS_OPTIONS = [
@@ -21,9 +21,7 @@ const DATE_OPTIONS = [
 export const FilterBar = ({
   filters,
   onChange,
-  scopes,
   departments,
-  categories,
   locations,
   onExportFiltered,
   onExportAll,
@@ -31,9 +29,7 @@ export const FilterBar = ({
 }: {
   filters: AdminFilters;
   onChange: (next: AdminFilters) => void;
-  scopes: ScopeOption[];
   departments: string[];
-  categories: string[];
   locations: string[];
   onExportFiltered: () => void;
   onExportAll: () => void;
@@ -88,19 +84,6 @@ export const FilterBar = ({
         )}
 
         <select
-          value={filters.scope || 'all'}
-          onChange={(e) => onChange({ ...filters, scope: e.target.value, page: 1 })}
-          className={selectClass}
-        >
-          <option value="all">All scopes</option>
-          {scopes.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-
-        <select
           value={filters.department || 'all'}
           onChange={(e) => onChange({ ...filters, department: e.target.value, page: 1 })}
           className={selectClass}
@@ -109,20 +92,6 @@ export const FilterBar = ({
           {departments.map((d) => (
             <option key={d} value={d}>
               {d}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={filters.category || 'all'}
-          onChange={(e) => onChange({ ...filters, category: e.target.value, page: 1 })}
-          className={selectClass}
-        >
-          <option value="all">All categories</option>
-          <option value="__none__">Uncategorised</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
             </option>
           ))}
         </select>

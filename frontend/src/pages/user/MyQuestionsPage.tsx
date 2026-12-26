@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { Inbox, CheckCircle2, Clock } from 'lucide-react';
 import { questionApi } from '@/services/endpoints';
 import { Question } from '@/types';
-import { useTaxonomy } from '@/context/TaxonomyContext';
 import { QuestionCard } from '@/components/user/QuestionCard';
 import { QuestionDetailModal } from '@/components/common/QuestionDetailModal';
 import { CardSkeleton, EmptyState } from '@/components/common/States';
@@ -32,22 +31,20 @@ export const MyQuestionsPage = ({ status = 'all' }: { status?: 'all' | 'answered
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Question | null>(null);
-  const [scope, setScope] = useState<'all' | string>('all');
   const { socket, connected } = useSocket();
-  const { scopeOptions } = useTaxonomy();
   const copy = COPY[status];
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await questionApi.my(status === 'all' ? undefined : status, 1, 50, scope);
+      const { data } = await questionApi.my(status === 'all' ? undefined : status, 1, 50);
       setQuestions(data.questions);
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [status, scope]);
+  }, [status]);
 
   useEffect(() => {
     load();
@@ -85,46 +82,12 @@ export const MyQuestionsPage = ({ status = 'all' }: { status?: 'all' | 'answered
     };
   }, [socket, load]);
 
-  // If the chosen scope was removed by an admin, fall back to "All".
-  useEffect(() => {
-    if (scope !== 'all' && scopeOptions.length && !scopeOptions.some((o) => o.value === scope) && scope !== 'other') {
-      setScope('all');
-    }
-  }, [scopeOptions, scope]);
-
-  // Server already filters by scope; keep the client-side guard so a live
-  // socket update can never leak a non-matching card into the list.
-  const filtered = questions.filter(
-    (q) =>
-      (status === 'all' || q.status === status) &&
-      (scope === 'all' || (q.scope ?? 'other') === scope)
-  );
+  // Keep live socket updates from leaving a non-matching card in the list.
+  const filtered = questions.filter((q) => status === 'all' || q.status === status);
 
   return (
     <div>
-      <h1 className="mb-4 font-display text-xl text-ink-100 sm:text-2xl">{copy.title}</h1>
-
-      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Filter by scope">
-        {[{ value: 'all', label: 'All' }, ...scopeOptions].map((o) => {
-          const active = scope === o.value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => setScope(o.value)}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                active
-                  ? 'border-accent-500 bg-accent-500/10 text-accent-300'
-                  : 'border-ink-600 text-ink-300 hover:border-ink-500'
-              }`}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
+      <h1 className="mb-6 font-display text-xl text-ink-100 sm:text-2xl">{copy.title}</h1>
 
       {loading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

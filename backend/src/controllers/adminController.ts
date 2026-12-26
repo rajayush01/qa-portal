@@ -46,7 +46,6 @@ const buildFilter = (query: Request['query']): FilterQuery<IQuestion> => {
       { name: { $regex: search, $options: 'i' } },
       { department: { $regex: search, $options: 'i' } },
       { location: { $regex: search, $options: 'i' } },
-      { category: { $regex: search, $options: 'i' } },
     ];
   }
 

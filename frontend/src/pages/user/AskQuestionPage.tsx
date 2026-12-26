@@ -3,11 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { Paperclip, X, FileText, CheckCircle2, Loader2 } from 'lucide-react';
-import { Input, RadioGroup, Select, Textarea } from '@/components/common/FormFields';
+import { Input, Select, Textarea } from '@/components/common/FormFields';
 import { Button } from '@/components/common/Button';
 import { QuestionIdChip } from '@/components/common/QuestionBits';
 import { questionApi } from '@/services/endpoints';
-import { QuestionScope } from '@/types';
 import { useTaxonomy } from '@/context/TaxonomyContext';
 import { useAuth } from '@/context/AuthContext';
 
@@ -24,14 +23,12 @@ export const AskQuestionPage = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   // The same admin-managed lists the admin console edits; kept live by the context.
-  const { departments, categories, scopeOptions, loading: taxonomyLoading } = useTaxonomy();
+  const { departments, loading: taxonomyLoading } = useTaxonomy();
 
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [name, setName] = useState('');
   const [department, setDepartment] = useState('');
-  const [scope, setScope] = useState<QuestionScope | ''>('');
   const [location, setLocation] = useState('');
-  const [category, setCategory] = useState('');
   const [questionText, setQuestionText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState('');
@@ -40,16 +37,13 @@ export const AskQuestionPage = () => {
   const [successId, setSuccessId] = useState<string | null>(null);
 
   // Whenever an admin edits the lists, keep every selection valid: a value that
-  // was removed or renamed is replaced (department defaults to the user's
-  // profile when it is still an option) or cleared (scope/category).
+  // was removed or renamed falls back to the user's profile department.
   useEffect(() => {
     setDepartment((cur) => {
       if (departments.some((d) => d.name === cur)) return cur;
       return departments.find((d) => d.name === user?.department)?.name ?? departments[0]?.name ?? '';
     });
-    setCategory((cur) => (!cur || categories.some((c) => c.name === cur) ? cur : ''));
-    setScope((cur) => (!cur || scopeOptions.some((o) => o.value === cur) ? cur : ''));
-  }, [departments, categories, scopeOptions, user]);
+  }, [departments, user]);
 
   const handleFilesSelected = (fileList: FileList | null) => {
     if (!fileList) return;
@@ -83,7 +77,6 @@ export const AskQuestionPage = () => {
     const next: Record<string, string> = {};
     if (!isAnonymous && !name.trim()) next.name = 'Name is required unless submitting anonymously.';
     if (!department) next.department = 'Select a department.';
-    if (!scope) next.scope = 'Please select a scope.';
     if (!location.trim()) next.location = 'Location is required.';
     if (!questionText.trim()) next.questionText = 'Enter your question.';
     else if (questionText.length > MAX_CHARS) next.questionText = `Question must be ${MAX_CHARS} characters or fewer.`;
@@ -101,9 +94,7 @@ export const AskQuestionPage = () => {
       formData.append('isAnonymous', String(isAnonymous));
       if (!isAnonymous) formData.append('name', name.trim());
       formData.append('department', department);
-      formData.append('scope', scope);
       formData.append('location', location.trim());
-      formData.append('category', category);
       formData.append('questionText', questionText.trim());
       files.forEach((f) => formData.append('attachments', f));
 
@@ -119,8 +110,7 @@ export const AskQuestionPage = () => {
   const resetForm = () => {
     setSuccessId(null);
     setName('');
-    setScope('');
-    setCategory('');
+    setLocation('');
     setQuestionText('');
     setFiles([]);
     setIsAnonymous(false);
@@ -204,48 +194,6 @@ export const AskQuestionPage = () => {
           />
         )}
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Select
-            label="Your query is related to"
-            required
-            value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-            error={errors.department}
-          >
-            {departments.map((d) => (
-              <option key={d._id} value={d.name}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            label="Category (optional)"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            error={errors.category}
-          >
-            <option value="">No category</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <RadioGroup<QuestionScope>
-          name="scope"
-          label="Scope"
-          required
-          options={scopeOptions}
-          value={scope}
-          onChange={(v) => {
-            setScope(v);
-            setErrors((prev) => ({ ...prev, scope: '' }));
-          }}
-          error={errors.scope}
-        />
-
         <Input
           label="Location"
           required
@@ -255,6 +203,20 @@ export const AskQuestionPage = () => {
           onChange={(e) => setLocation(e.target.value)}
           error={errors.location}
         />
+
+        <Select
+          label="Your query is related to"
+          required
+          value={department}
+          onChange={(e) => setDepartment(e.target.value)}
+          error={errors.department}
+        >
+          {departments.map((d) => (
+            <option key={d._id} value={d.name}>
+              {d.name}
+            </option>
+          ))}
+        </Select>
 
         <div>
           <Textarea

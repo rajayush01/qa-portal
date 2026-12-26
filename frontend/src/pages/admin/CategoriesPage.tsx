@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent, DragEvent } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Trash2, Tags, Building2, Globe2, ChevronUp, ChevronDown, GripVertical, Pencil, Check, X } from 'lucide-react';
+import { Plus, Trash2, Building2, ChevronUp, ChevronDown, GripVertical, Pencil, Check, X } from 'lucide-react';
 import { taxonomyApi } from '@/services/endpoints';
 import { TaxonomyEntry, TaxonomyKind } from '@/types';
 import { useTaxonomy } from '@/context/TaxonomyContext';
@@ -236,21 +236,19 @@ const TaxonomyPanel = ({
 export const CategoriesPage = () => {
   // One shared copy of every list, live-updated over the socket — the exact
   // same data the user's "Ask a question" form is built from.
-  const { categories, departments, scopes, reload } = useTaxonomy();
+  const { departments, reload } = useTaxonomy();
 
   return (
     <div>
       <h1 className="mb-1 font-display text-2xl text-ink-100">Options</h1>
       <p className="mb-6 text-sm text-ink-400">
-        The department, category and scope choices users see when submitting a question are managed here (location is typed by the user).
+        The department choices users see when submitting a question are managed here (location is typed by the user).
         Changes appear for users and admins immediately. Drag or use the arrows to set the order, and rename to
         update existing questions too.
       </p>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid max-w-xl grid-cols-1 gap-5">
         <TaxonomyPanel title="Departments" icon={<Building2 size={16} />} kind="department" noun="department" entries={departments} onChanged={reload} />
-        <TaxonomyPanel title="Categories" icon={<Tags size={16} />} kind="category" noun="category" entries={categories} onChanged={reload} />
-        <TaxonomyPanel title="Scopes" icon={<Globe2 size={16} />} kind="scope" noun="scope" entries={scopes} onChanged={reload} />
       </div>
     </div>
   );

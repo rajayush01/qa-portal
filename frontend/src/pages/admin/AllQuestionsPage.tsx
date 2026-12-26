@@ -26,9 +26,7 @@ export const AllQuestionsPage = ({
     return {
       search: g('search'),
       status: lockedStatus ?? g('status'),
-      scope: g('scope'),
       department: g('department'),
-      category: g('category'),
       location: g('location'),
       datePreset: g('datePreset'),
       sessionFlagged: g('sessionFlagged'),
@@ -41,7 +39,7 @@ export const AllQuestionsPage = ({
     (next: AdminFilters | ((f: AdminFilters) => AdminFilters)) => {
       const value = typeof next === 'function' ? next(filters) : next;
       const params = new URLSearchParams(searchParams);
-      (['search', 'status', 'scope', 'department', 'category', 'location', 'datePreset', 'sessionFlagged'] as const).forEach(
+      (['search', 'status', 'department', 'location', 'datePreset', 'sessionFlagged'] as const).forEach(
         (k) => {
           const v = value[k];
           if (k === 'status' && lockedStatus) return;
@@ -102,19 +100,12 @@ export const AllQuestionsPage = ({
     if (!facetsReady) return;
     const stale =
       (filters.department && !facets.departments.includes(filters.department)) ||
-      (filters.category && filters.category !== '__none__' && !facets.categories.includes(filters.category)) ||
-      (filters.location && !facets.locations.includes(filters.location)) ||
-      (filters.scope && !facets.scopes.some((o) => o.value === filters.scope));
+      (filters.location && !facets.locations.includes(filters.location));
     if (!stale) return;
     setFilters({
       ...filters,
       department: filters.department && facets.departments.includes(filters.department) ? filters.department : undefined,
-      category:
-        filters.category === '__none__' || (filters.category && facets.categories.includes(filters.category))
-          ? filters.category
-          : undefined,
       location: filters.location && facets.locations.includes(filters.location) ? filters.location : undefined,
-      scope: filters.scope && facets.scopes.some((o) => o.value === filters.scope) ? filters.scope : undefined,
       page: 1,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,9 +183,7 @@ export const AllQuestionsPage = ({
       <FilterBar
         filters={filters}
         onChange={setFilters}
-        scopes={facets.scopes}
         departments={facets.departments}
-        categories={facets.categories}
         locations={facets.locations}
         lockStatus={!!lockedStatus}
         onExportFiltered={() => window.open(adminApi.exportUrl({ ...filters, status: lockedStatus ?? filters.status }, false), '_blank')}
